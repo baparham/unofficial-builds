@@ -17,7 +17,8 @@ decode() {
   commit=
   release_urlbase=
 
-  if [[ "$fullversion" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)+(:?-(nightly|rc|test)(\.([0-9])+|([0-9]{8})(.+)))?$ ]]; then
+  # Node.js 27+ alpha releases (e.g. v27.0.0-alpha.0.2.0) are published to the release channel
+  if [[ "$fullversion" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)+(:?-(nightly|rc|test)(\.([0-9])+|([0-9]{8})(.+))|-alpha(\.[0-9]+){3})?$ ]]; then
     version="${BASH_REMATCH[1]}"
     disttype="${BASH_REMATCH[3]}"
     if [[ "$disttype" = "" ]]; then
@@ -157,4 +158,28 @@ if [ ! -z ${TEST+x} ]; then
   assert_eq "20190116" "$datestring"
   assert_eq "irp-mode-implementation" "$commit"
   assert_eq "https://nodejs.org/download/test/" "$release_urlbase"
+
+  decode "v27.0.0-alpha.0.2.0"
+  assert_eq "27.0.0" "$version"
+  assert_eq "27" "$major"
+  assert_eq "release" "$disttype"
+  assert_eq "release" "$disttype_promote"
+  assert_eq "" "$customtag"
+  assert_eq "" "$datestring"
+  assert_eq "" "$commit"
+  assert_eq "https://nodejs.org/download/release/" "$release_urlbase"
+  assert_eq "https://nodejs.org/download/release/v27.0.0-alpha.0.2.0" "$source_urlbase"
+  assert_eq "https://nodejs.org/download/release/v27.0.0-alpha.0.2.0/node-v27.0.0-alpha.0.2.0.tar.xz" "$source_url"
+
+  decode "v27.0.0-alpha.12.0.3"
+  assert_eq "27.0.0" "$version"
+  assert_eq "release" "$disttype"
+  assert_eq "https://nodejs.org/download/release/v27.0.0-alpha.12.0.3/node-v27.0.0-alpha.12.0.3.tar.xz" "$source_url"
+
+  for bad in "v27.0.0-alpha.0.2" "v27.0.0-alpha" "v27.0.0-alpha.0.2.0.1"; do
+    if (decode "$bad" >/dev/null); then
+      echo "fail: $bad should not decode"
+      exit 1
+    fi
+  done
 fi
