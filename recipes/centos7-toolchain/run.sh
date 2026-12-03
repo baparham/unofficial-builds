@@ -31,6 +31,8 @@ fi
 # Linux implementation of experimental WASM memory control requires Linux 3.17 & glibc 2.27 so disable it
 cd "$nodeDir/deps/v8/src"
 [ -f d8/d8.cc ] && sed -i -e 's/#if V8_TARGET_OS_LINUX/#if false/g' wasm/wasm-objects.cc d8/d8.cc
+# Node.js 27+ moved it into its own file (memfd_create)
+[ -f wasm/wasm-memory-map-descriptor.cc ] && sed -i -e 's/#if V8_OS_LINUX && !V8_OS_ANDROID/#if false/' wasm/wasm-memory-map-descriptor.cc
 
 # glibc < 2.28 <sys/types.h> defines major()/minor() macros; brace init avoids them (LIEF #1375)
 for f in "$nodeDir"/deps/LIEF/include/LIEF/runtime/{osx,windows}/Host.hpp; do
